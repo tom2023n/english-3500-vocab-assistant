@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>英语高频词学习助手</title>
+    <style>
+        :root {
+            --primary-color: #4a90e2;
+            --secondary-color: #f5f7fa;
+            --text-color: #333;
+            --highlight-color: #e74c3c;
+            --card-bg: #ffffff;
+            --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            --radius: 12px;
+            --success-color: #2ecc71;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: var(--secondary-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 15px 30px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-shrink: 0;
+            z-index: 200;
+        }
+
+        h1 {
+            font-size: 1.4rem;
+            font-weight: 600;
+        }
+
+        /* 布局容器 */
+        .main-wrapper {
+            display: flex;
+            flex: 1;
+            overflow: hidden; /* 防止整个页面滚动 */
+        }
+
+        /* 左侧导航栏 */
+        .sidebar {
+            width: 260px;
+            background: white;
+            border-right: 1px solid #eee;
+            overflow-y: auto;
+            padding: 20px 10px;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar h3 {
+            font-size: 1rem;
+            color: #888;
+            margin-bottom: 10px;
+            padding-left: 10px;
+            text-transform: uppercase;
+        }
+
+        .nav-btn {
+            background: none;
+            border: none;
+            text-align: left;
+            padding: 10px 15px;
+            margin-bottom: 5px;
+            cursor: pointer;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            color: #555;
+            transition: all 0.2s;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .nav-btn:hover {
+            background-color: #f0f4f8;
+            color: var(--primary-color);
+        }
+
+        .nav-btn.active {
+            background-color: #e3f2fd;
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+
+        .nav-btn .count {
+            background: #eee;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            color: #666;
+        }
+        
+        .nav-btn.active .count {
+            background: #bbdefb;
+            color: var(--primary-color);
+        }
+
+        /* 右侧内容区 */
+        .content-area {
+            flex: 1;
+            padding: 30px;
+            overflow-y: auto;
+            scroll-behavior: smooth;
+        }
+
+        .category-section {
+            margin-bottom: 50px;
+        }
+
+        .category-title {
+            font-size: 1.5rem;
+            color: var(--primary-color);
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e1e4e8;
+            display: flex;
+            align-items: center;
+        }
+
+        .category-title::before {
+            content: '';
+            display: inline-block;
+            width: 8px;
+            height: 24px;
+            background-color: var(--primary-color);
+            margin-right: 12px;
+            border-radius: 4px;
+        }
+
+        .word-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 20px;
+        }
+
+        .word-card {
+            background: var(--card-bg);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 20px;
+            transition: all 0.2s ease;
+            position: relative;
+            border-left: 5px solid transparent;
+        }
+
+        .word-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 15px rgba(0,0,0,0.15);
+            border-left-color: var(--primary-color);
+        }
+
+        /* 已学习状态样式 */
+        .word-card.learned {
+            background-color: #f8fcf8;
+            border-left-color: var(--success-color);
+            opacity: 0.8;
+        }
+        
+        .word-card.learned .english-word {
+            color: #2ecc71;
+        }
+
+        .word-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 12px;
+            padding-right: 30px; /* 留出按钮空间 */
+        }
+
+        .english-word {
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: var(--primary-color);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            line-height: 1.2;
+        }
+
+        .english-word:hover {
+            color: #357abd;
+        }
+
+        .speaker-icon {
+            font-size: 1.2rem;
+            margin-left: 8px;
+            color: #2196F3; /* 蓝色 */
+            opacity: 1;
+            transition: transform 0.2s;
+        }
+
+        .speaker-icon:hover {
+            transform: scale(1.2);
+            cursor: pointer;
+        }
+
+        .chinese-meaning {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #555;
+            background: #f0f4f8;
+            padding: 4px 10px;
+            border-radius: 6px;
+            margin-top: 5px;
+            display: inline-block;
+        }
+
+        .example-section {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #eee;
+        }
+
+        .example-en {
+            font-size: 0.95rem;
+            color: #444;
+            margin-bottom: 6px;
+            cursor: pointer;
+            font-style: italic;
+        }
+
+        .example-en:hover {
+            color: var(--primary-color);
+        }
+
+        .example-cn {
+            font-size: 0.85rem;
+            color: #888;
+        }
+
+        /* 标记学习按钮 */
+        .mark-learned-btn {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: 1px solid #ddd;
+            background: white;
+            color: #ddd;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 1.2rem;
+        }
+
+        .mark-learned-btn:hover {
+            border-color: var(--success-color);
+            color: var(--success-color);
+            background: #f0fff4;
+        }
+
+        .word-card.learned .mark-learned-btn {
+            background: var(--success-color);
+            color: white;
+            border-color: var(--success-color);
+        }
+
+        .floating-btn {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            background: var(--primary-color);
+            color: white;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            cursor: pointer;
+            z-index: 99;
+            font-size: 24px;
+        }
+
+        /* 顶部统计 */
+        .stats-container {
+            display: flex;
+            gap: 20px;
+            font-size: 0.9rem;
+        }
+
+        .stat-item {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 5px 15px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .stat-value {
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+        
+        .stat-label {
+            opacity: 0.9;
+        }
+
+        /* 移动端适配 */
+        @media (max-width: 768px) {
+            .main-wrapper {
+                flex-direction: column;
+                overflow: auto;
+            }
+            
+            .sidebar {
+                width: 100%;
+                height: auto;
+                max-height: 150px;
+                flex-direction: row;
+                overflow-x: auto;
+                border-right: none;
+                border-bottom: 1px solid #eee;
+                padding: 10px;
+            }
+
+            .nav-btn {
+                margin-right: 10px;
+                white-space: nowrap;
+                flex-direction: row;
+            }
+            
+            .word-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        #toast {
+            visibility: hidden;
+            min-width: 250px;
+            background-color: #333;
+            color: #fff;
+            text-align: center;
+            border-radius: 8px;
+            padding: 12px;
+            position: fixed;
+            z-index: 1000;
+            left: 50%;
+            bottom: 30px;
+            transform: translateX(-50%);
+            font-size: 14px;
+            opacity: 0;
+            transition: opacity 0.3s, bottom 0.3s;
+        }
+
+        #toast.show {
+            visibility: visible;
+            opacity: 0.9;
+            bottom: 50px;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>英语高频词学习助手</h1>
+    <div class="stats-container">
+        <div class="stat-item" title="已掌握的单词数量">
+            <span class="stat-label">已学:</span>
+            <span class="stat-value" id="learnedCount">0</span>
+        </div>
+        <div class="stat-item" title="剩余未学习的单词数量">
+            <span class="stat-label">未学:</span>
+            <span class="stat-value" id="unlearnedCount">0</span>
+        </div>
+    </div>
+</header>
+
+<div class="main-wrapper">
+    <!-- 左侧导航 -->
+    <aside class="sidebar" id="sidebar">
+        <!-- 动态生成 -->
+    </aside>
+
+    <!-- 内容区域 -->
+    <main class="content-area" id="contentArea">
+        <!-- 动态生成 -->
+    </main>
+</div>
+
+<!-- 返回顶部按钮 -->
+<div class="floating-btn" onclick="scrollToTop()">↑</div>
+
+<!-- Toast 提示框 -->
+<div id="toast">正在朗读...</div>
+
+<script src="vocabulary_data.js"></script>
+<script>
+    // 初始化页面
+    document.addEventListener('DOMContentLoaded', () => {
+        initPage();
+    });
+
+    function initPage() {
+        renderSidebar();
+        renderContent();
+        updateGlobalStats();
+    }
+
+    // 更新全局统计
+    function updateGlobalStats() {
+        let totalWords = 0;
+        let learnedCount = 0;
+        
+        vocabularyData.forEach(cat => {
+            cat.words.forEach(word => {
+                totalWords++;
+                if (localStorage.getItem(`learned_${word.word}`) === 'true') {
+                    learnedCount++;
+                }
+            });
+        });
+
+        const unlearnedCount = totalWords - learnedCount;
+        
+        // 动画效果更新数字
+        animateValue("learnedCount", parseInt(document.getElementById("learnedCount").innerText), learnedCount, 500);
+        animateValue("unlearnedCount", parseInt(document.getElementById("unlearnedCount").innerText), unlearnedCount, 500);
+    }
+    
+    function animateValue(id, start, end, duration) {
+        if (start === end) return;
+        const obj = document.getElementById(id);
+        const range = end - start;
+        let current = start;
+        const increment = end > start ? 1 : -1;
+        const stepTime = Math.abs(Math.floor(duration / range));
+        
+        // 如果差异太大，直接设置，避免卡顿
+        if (Math.abs(range) > 100) {
+            obj.innerHTML = end;
+            return;
+        }
+        
+        const timer = setInterval(function() {
+            current += increment;
+            obj.innerHTML = current;
+            if (current == end) {
+                clearInterval(timer);
+            }
+        }, Math.max(stepTime, 10)); // 最小间隔10ms
+    }
+
+    // 渲染侧边栏导航
+    function renderSidebar() {
+        const sidebar = document.getElementById('sidebar');
+        sidebar.innerHTML = '<h3>分类目录</h3>';
+        
+        // "全部" 按钮
+        const totalWords = vocabularyData.reduce((acc, cat) => acc + cat.words.length, 0);
+        const allBtn = createNavBtn('全部', totalWords, 'all');
+        allBtn.classList.add('active');
+        allBtn.onclick = () => scrollToCategory('all', allBtn);
+        sidebar.appendChild(allBtn);
+
+        vocabularyData.forEach(cat => {
+            const btn = createNavBtn(cat.category.split(' ')[1] || cat.category, cat.words.length, cat.id);
+            btn.onclick = () => scrollToCategory(cat.id, btn);
+            sidebar.appendChild(btn);
+        });
+    }
+
+    function createNavBtn(text, count, id) {
+        const btn = document.createElement('button');
+        btn.className = 'nav-btn';
+        btn.dataset.target = id;
+        btn.innerHTML = `
+            <span>${text}</span>
+            <span class="count">${count}</span>
+        `;
+        return btn;
+    }
+
+    // 渲染内容
+    function renderContent() {
+        const contentArea = document.getElementById('contentArea');
+        contentArea.innerHTML = '';
+
+        vocabularyData.forEach(cat => {
+            const section = document.createElement('div');
+            section.className = 'category-section';
+            section.id = cat.id;
+
+            const title = document.createElement('h2');
+            title.className = 'category-title';
+            title.textContent = `${cat.category} (${cat.words.length})`;
+            section.appendChild(title);
+
+            const grid = document.createElement('div');
+            grid.className = 'word-grid';
+
+            cat.words.forEach(wordData => {
+                const card = createWordCard(wordData);
+                grid.appendChild(card);
+            });
+
+            section.appendChild(grid);
+            contentArea.appendChild(section);
+        });
+    }
+
+    // 创建单词卡片
+    function createWordCard(data) {
+        const card = document.createElement('div');
+        card.className = 'word-card';
+        card.dataset.word = data.word;
+
+        // 检查是否已学习
+        const isLearned = localStorage.getItem(`learned_${data.word}`) === 'true';
+        if (isLearned) {
+            card.classList.add('learned');
+        }
+
+        const exampleHtml = data.sentence ? `
+            <div class="example-section">
+                <div class="example-en" onclick="speakText('${escapeQuotes(data.sentence)}')">
+                    "${data.sentence}"
+                </div>
+                <div class="example-cn">${data.translation}</div>
+            </div>
+        ` : '';
+
+        card.innerHTML = `
+            <div class="mark-learned-btn" onclick="toggleLearned(this, '${escapeQuotes(data.word)}')" title="标记为已掌握">
+                ${isLearned ? '✓' : '○'}
+            </div>
+            <div class="word-header">
+                <div>
+                    <div class="english-word" onclick="speakText('${escapeQuotes(data.word)}')">
+                        ${data.word} <span class="speaker-icon">🔊</span>
+                    </div>
+                    <div class="chinese-meaning">${data.meaning}</div>
+                </div>
+            </div>
+            ${exampleHtml}
+        `;
+
+        return card;
+    }
+
+    // 切换学习状态
+    function toggleLearned(btn, word) {
+        const card = btn.closest('.word-card');
+        const isLearned = card.classList.contains('learned');
+        
+        if (isLearned) {
+            // 取消学习
+            card.classList.remove('learned');
+            localStorage.removeItem(`learned_${word}`);
+            btn.innerHTML = '○';
+            showToast(`已取消标记: ${word}`);
+        } else {
+            // 标记已学
+            card.classList.add('learned');
+            localStorage.setItem(`learned_${word}`, 'true');
+            btn.innerHTML = '✓';
+            showToast(`已掌握: ${word}`);
+        }
+        
+        // 更新全局统计
+        updateGlobalStats();
+    }
+    
+    function updateProgress() {
+        // 简单统计已学数量（可选功能，暂不显示在界面上，但为了扩展性保留）
+        // let learnedCount = 0;
+        // for (let i = 0; i < localStorage.length; i++) {
+        //    if (localStorage.key(i).startsWith('learned_')) learnedCount++;
+        // }
+    }
+
+    // 转义引号
+    function escapeQuotes(str) {
+        return str.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+    }
+
+    // 滚动功能
+    function scrollToCategory(id, btnElement) {
+        // 更新按钮状态
+        const buttons = document.querySelectorAll('.nav-btn');
+        buttons.forEach(b => b.classList.remove('active'));
+        if (btnElement) btnElement.classList.add('active');
+
+        const contentArea = document.getElementById('contentArea');
+
+        if (id === 'all') {
+            contentArea.scrollTo({top: 0, behavior: 'smooth'});
+        } else {
+            const element = document.getElementById(id);
+            if (element) {
+                // 简单的 scrollIntoView
+                element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+        }
+    }
+
+    function scrollToTop() {
+        document.getElementById('contentArea').scrollTo({top: 0, behavior: 'smooth'});
+    }
+
+    // 语音朗读
+    function speakText(text) {
+        if (!window.speechSynthesis) {
+            alert("您的浏览器不支持语音朗读功能。");
+            return;
+        }
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'en-US';
+        utterance.rate = 0.9;
+        // showToast(`正在朗读: ${text}`); // 取消提示
+        window.speechSynthesis.speak(utterance);
+    }
+
+    function showToast(message) {
+        const toast = document.getElementById("toast");
+        if (message.length > 30) message = message.substring(0, 30) + "...";
+        toast.textContent = message;
+        toast.className = "show";
+        setTimeout(() => toast.className = toast.className.replace("show", ""), 3000);
+    }
+</script>
+
+</body>
+</html>
