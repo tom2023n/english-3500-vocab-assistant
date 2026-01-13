@@ -351,6 +351,21 @@
             .word-grid {
                 grid-template-columns: 1fr;
             }
+            
+            .word-card {
+                box-shadow: none;
+                border: 1px solid #eee;
+            }
+            
+            .word-card:hover {
+                transform: none;
+                box-shadow: none;
+                border-left-color: transparent;
+            }
+            
+            .content-area {
+                padding: 16px;
+            }
         }
         
         #toast {
@@ -421,7 +436,8 @@
 
     function initPage() {
         renderSidebar();
-        renderContent();
+        const initialCategory = (vocabularyData[0] && vocabularyData[0].id) ? vocabularyData[0].id : 'all';
+        setCategory(initialCategory);
         updateGlobalStats();
     }
 
@@ -499,32 +515,91 @@
         return btn;
     }
 
-    // 渲染内容
-    function renderContent() {
+    let currentCategoryId = null;
+    let currentPage = 1;
+    let pageSize = (window.innerWidth <= 768) ? 60 : 120;
+    
+    function setCategory(id, btnElement) {
+        currentCategoryId = id;
+        currentPage = 1;
+        
+        const buttons = document.querySelectorAll('.nav-btn');
+        buttons.forEach(b => b.classList.remove('active'));
+        if (btnElement) btnElement.classList.add('active');
+        else {
+            const targetBtn = [...buttons].find(b => b.dataset.target === id);
+            if (targetBtn) targetBtn.classList.add('active');
+        }
+        
         const contentArea = document.getElementById('contentArea');
         contentArea.innerHTML = '';
-
-        vocabularyData.forEach(cat => {
-            const section = document.createElement('div');
-            section.className = 'category-section';
-            section.id = cat.id;
-
-            const title = document.createElement('h2');
-            title.className = 'category-title';
-            title.textContent = `${cat.category} (${cat.words.length})`;
-            section.appendChild(title);
-
-            const grid = document.createElement('div');
-            grid.className = 'word-grid';
-
-            cat.words.forEach(wordData => {
-                const card = createWordCard(wordData);
-                grid.appendChild(card);
+        
+        const title = document.createElement('h2');
+        title.className = 'category-title';
+        const catObj = vocabularyData.find(c => c.id === id);
+        const labelText = (id === 'all') ? '全部' : (catObj ? catObj.category : id);
+        const totalCount = (id === 'all') ? vocabularyData.reduce((acc, c) => acc + c.words.length, 0) : (catObj ? catObj.words.length : 0);
+        title.textContent = `${labelText} (${totalCount})`;
+        contentArea.appendChild(title);
+        
+        const grid = document.createElement('div');
+        grid.className = 'word-grid';
+        grid.id = `grid_${id}`;
+        contentArea.appendChild(grid);
+        
+        renderCategoryPage(false);
+        renderLoadMore();
+    }
+    
+    function getWordsForCategory(id) {
+        if (id === 'all') {
+            const all = [];
+            vocabularyData.forEach(cat => {
+                cat.words.forEach(w => all.push(w));
             });
-
-            section.appendChild(grid);
-            contentArea.appendChild(section);
-        });
+            return all;
+        }
+        const catObj = vocabularyData.find(c => c.id === id);
+        return catObj ? catObj.words : [];
+    }
+    
+    function renderCategoryPage(append) {
+        const words = getWordsForCategory(currentCategoryId);
+        const start = (currentPage - 1) * pageSize;
+        const end = Math.min(start + pageSize, words.length);
+        const grid = document.getElementById(`grid_${currentCategoryId}`);
+        if (!append) grid.innerHTML = '';
+        for (let i = start; i < end; i++) {
+            const card = createWordCard(words[i]);
+            grid.appendChild(card);
+        }
+    }
+    
+    function renderLoadMore() {
+        const words = getWordsForCategory(currentCategoryId);
+        const contentArea = document.getElementById('contentArea');
+        const existingBtn = document.getElementById('loadMoreBtn');
+        if (existingBtn) existingBtn.remove();
+        if (currentPage * pageSize >= words.length) return;
+        const btn = document.createElement('div');
+        btn.id = 'loadMoreBtn';
+        btn.style.margin = '20px auto';
+        btn.style.width = '160px';
+        btn.style.height = '40px';
+        btn.style.borderRadius = '20px';
+        btn.style.background = 'var(--primary-color)';
+        btn.style.color = 'white';
+        btn.style.display = 'flex';
+        btn.style.alignItems = 'center';
+        btn.style.justifyContent = 'center';
+        btn.style.cursor = 'pointer';
+        btn.textContent = '加载更多';
+        btn.onclick = () => {
+            currentPage += 1;
+            renderCategoryPage(true);
+            renderLoadMore();
+        };
+        contentArea.appendChild(btn);
     }
 
     // 创建单词卡片
@@ -604,22 +679,7 @@
 
     // 滚动功能
     function scrollToCategory(id, btnElement) {
-        // 更新按钮状态
-        const buttons = document.querySelectorAll('.nav-btn');
-        buttons.forEach(b => b.classList.remove('active'));
-        if (btnElement) btnElement.classList.add('active');
-
-        const contentArea = document.getElementById('contentArea');
-
-        if (id === 'all') {
-            contentArea.scrollTo({top: 0, behavior: 'smooth'});
-        } else {
-            const element = document.getElementById(id);
-            if (element) {
-                // 简单的 scrollIntoView
-                element.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }
-        }
+        setCategory(id, btnElement);
     }
 
     function scrollToTop() {
